@@ -38,22 +38,22 @@ export function Footer() {
                     <div>
                         <h4 className="mb-4 text-sm font-black uppercase tracking-[0.2em] text-white">Navigate</h4>
                         <ul className="space-y-3 text-sm">
-                            <li><Link href={siteLinks.downloads} className="text-zinc-400 transition-colors hover:text-white">Explore Builds</Link></li>
-                            <li><Link href={siteLinks.devices} className="text-zinc-400 transition-colors hover:text-white">Supported Devices</Link></li>
-                            <li><Link href={siteLinks.gallery} className="text-zinc-400 transition-colors hover:text-white">Gallery</Link></li>
-                            <li><Link href={siteLinks.premium} className="text-zinc-400 transition-colors hover:text-white">Premium Membership</Link></li>
-                            <li><Link href={siteLinks.status} className="text-zinc-400 transition-colors hover:text-white">Status</Link></li>
-                            <li><Link href={siteLinks.guide} className="text-zinc-400 transition-colors hover:text-white">Install Guide</Link></li>
+                            <li><Link href={siteLinks.downloads} className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Explore Builds</Link></li>
+                            <li><Link href={siteLinks.devices} className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Supported Devices</Link></li>
+                            <li><Link href={siteLinks.gallery} className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Gallery</Link></li>
+                            <li><Link href={siteLinks.premium} className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Premium Membership</Link></li>
+                            <li><Link href={siteLinks.status} className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Status</Link></li>
+                            <li><Link href={siteLinks.guide} className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Install Guide</Link></li>
                         </ul>
                     </div>
 
                     <div>
                         <h4 className="mb-4 text-sm font-black uppercase tracking-[0.2em] text-white">Official Links</h4>
                         <ul className="space-y-3 text-sm">
-                            <li><a href={officialLinks.discussionGroup} target="_blank" rel="noopener noreferrer" className="text-zinc-400 transition-colors hover:text-white">Discussion Group</a></li>
-                            <li><a href={officialLinks.officialUpdates} target="_blank" rel="noopener noreferrer" className="text-zinc-400 transition-colors hover:text-white">Official Updates</a></li>
-                            <li><a href={officialLinks.screenshotsCloud} target="_blank" rel="noopener noreferrer" className="text-zinc-400 transition-colors hover:text-white">Screenshots Cloud</a></li>
-                            <li><a href={officialLinks.supportedDevices} target="_blank" rel="noopener noreferrer" className="text-zinc-400 transition-colors hover:text-white">Supported Devices</a></li>
+                            <li><a href={officialLinks.discussionGroup} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Discussion Group</a></li>
+                            <li><a href={officialLinks.officialUpdates} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Official Updates</a></li>
+                            <li><a href={officialLinks.screenshotsCloud} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Screenshots Cloud</a></li>
+                            <li><a href={officialLinks.supportedDevices} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-zinc-400 transition-colors hover:text-white">Supported Devices</a></li>
                         </ul>
                     </div>
 
@@ -64,10 +64,10 @@ export function Footer() {
                             Use the official Telegram links for support, premium access, screenshot previews, and public device references.
                         </p>
                         <div className="mt-5 flex gap-3">
-                            <a href={officialLinks.officialUpdates} target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-cyan-300/30 hover:text-white">
+                            <a href={officialLinks.officialUpdates} target="_blank" rel="noopener noreferrer" aria-label="Open DeadZone official updates on Telegram" className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-cyan-300/30 hover:text-white">
                                 <Send className="h-4 w-4" />
                             </a>
-                            <a href={officialLinks.discussionGroup} target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-cyan-300/30 hover:text-white">
+                            <a href={officialLinks.discussionGroup} target="_blank" rel="noopener noreferrer" aria-label="Open the DeadZone discussion group on Telegram" className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors hover:border-cyan-300/30 hover:text-white">
                                 <MessageCircle className="h-4 w-4" />
                             </a>
                         </div>

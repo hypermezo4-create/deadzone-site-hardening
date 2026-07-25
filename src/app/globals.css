@@ -260,9 +260,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .navbar-utility {
-  display: inline-flex;
   height: 3rem;
   width: 3rem;
+  flex: 0 0 auto;
   border-radius: 1rem;
 }
 
@@ -270,6 +270,7 @@ h1, h2, h3, h4, h5, h6 {
   display: inline-flex;
   height: 3rem;
   width: 3rem;
+  flex: 0 0 auto;
   border-radius: 1rem;
 }
 
@@ -369,8 +370,8 @@ h1, h2, h3, h4, h5, h6 {
 
   .navbar-brand-mark,
   .navbar-menu-button {
-    height: 2.75rem;
-    width: 2.75rem;
+    height: 3rem;
+    width: 3rem;
   }
 }
 
@@ -488,4 +489,20 @@ h1, h2, h3, h4, h5, h6 {
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

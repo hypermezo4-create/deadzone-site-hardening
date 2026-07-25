@@ -1,19 +1,19 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { CircuitBoard } from "lucide-react";
 
 export function SplashLoader({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true);
+    const shouldReduceMotion = useReducedMotion();
 
     useEffect(() => {
-        // Force a minimum loading time for the premium feel
         const timer = setTimeout(() => {
             setLoading(false);
-        }, 1500);
+        }, shouldReduceMotion ? 0 : 900);
         return () => clearTimeout(timer);
-    }, []);
+    }, [shouldReduceMotion]);
 
     return (
         <>
@@ -23,17 +23,19 @@ export function SplashLoader({ children }: { children: React.ReactNode }) {
                         key="splash"
                         initial={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.5 }}
+                        transition={{ duration: shouldReduceMotion ? 0 : 0.35 }}
+                        role="status"
+                        aria-label="Loading DeadZone"
                         className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#02050a]"
                     >
                         <div className="absolute inset-0 bg-mesh opacity-50" />
                         <div className="relative z-10 flex flex-col items-center">
                             <motion.div
-                                animate={{
+                                animate={shouldReduceMotion ? undefined : {
                                     scale: [1, 1.1, 1],
                                     rotate: [0, 5, -5, 0],
                                 }}
-                                transition={{
+                                transition={shouldReduceMotion ? undefined : {
                                     duration: 2,
                                     repeat: Infinity,
                                     ease: "easeInOut"
