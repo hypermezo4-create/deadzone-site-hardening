@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Download, Gem, Home, Menu, MessageCircle, Smartphone, Sparkles, UserRound, X } from "lucide-react";
 import { PremiumButton } from "@/components/ui/premium-button";
 import { officialLinks, siteLinks } from "@/lib/links";
@@ -24,6 +24,7 @@ export function Navbar() {
     const pathname = usePathname();
     const [isOpen, setIsOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
+    const shouldReduceMotion = useReducedMotion();
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 16);
@@ -82,7 +83,7 @@ export function Navbar() {
                                             <motion.span
                                                 layoutId="deadzone-nav-active"
                                                 className="navbar-link-indicator"
-                                                transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                                                transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 30 }}
                                             />
                                         )}
                                     </Link>
@@ -122,8 +123,9 @@ export function Navbar() {
 
                 {isOpen && (
                     <motion.div
-                        initial={{ opacity: 0, y: -10 }}
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
+                        transition={shouldReduceMotion ? { duration: 0 } : undefined}
                         className="navbar-mobile-panel xl:hidden"
                     >
                         <div className="grid gap-2">
