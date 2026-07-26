@@ -45,3 +45,8 @@ next-env.d.ts
 
 # local production verification logs
 .next-start*.log
+
+# Playwright artifacts
+/test-results/
+/playwright-report/
+/blob-report/

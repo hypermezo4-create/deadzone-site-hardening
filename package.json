@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run lint && npm run typecheck && npm run test:unit && npm run test:static && npm run build && npm run test:integration && npm run test:headers",
+    "verify": "npm run lint && npm run typecheck && npm run test:unit && npm run test:static && npm run build && npm run test:integration && npm run test:e2e && npm run test:headers",
     "audit:device-images": "node scripts/audit-device-images.mjs",
     "import:device-images": "node scripts/import-device-images.mjs",
     "test:static": "node scripts/verify-device-images.mjs",
@@ -23,7 +23,8 @@
     "test:status": "node scripts/verify-status-page.mjs",
     "test:support": "node scripts/verify-support-pages.mjs",
     "test:unit": "tsx --test tests/**/*.test.ts",
-    "test:headers": "node scripts/verify-security-headers.mjs"
+    "test:headers": "node scripts/verify-security-headers.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "clsx": "^2.1.0",
@@ -38,6 +39,7 @@
     "tailwind-merge": "^2.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.0",
     "@types/node": "^20.11.0",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",

@@ -14,6 +14,7 @@ const integrationScripts = [
   "scripts/verify-status-page.mjs",
   "scripts/verify-support-pages.mjs",
   "scripts/verify-security-headers.mjs",
+  "scripts/verify-release-platform.mjs",
 ];
 
 let server;

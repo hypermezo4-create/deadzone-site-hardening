@@ -6,11 +6,12 @@ async function main() {
     const html = await response.text();
 
     const expected = [
-        "DeadZone service visibility",
-        "Public build catalog",
-        "Build worker and Telegram automation",
-        "Not publicly monitored",
-        "Support and reporting",
+        "DeadZone service and release freshness",
+        "Public health summary",
+        "Release registry",
+        "Telegram automation",
+        "not-monitored",
+        "Release registry diagnostics",
         "Contact MEZO",
         'href="/contact"',
         "Support Template",
@@ -21,7 +22,7 @@ async function main() {
     if (html.includes("All systems operational") || html.includes("Telegram Bot Online")) {
         throw new Error("/status contains an unverified availability claim");
     }
-    console.log("PASS /status truthful service states");
+    console.log("PASS /status v2 truthful service and freshness states");
 }
 
 main().catch((error) => {

@@ -82,3 +82,13 @@ npm audit --omit=dev --audit-level=high
 ```
 
 See [`AUDIT_REPORT.md`](./AUDIT_REPORT.md) for the risk-ranked audit and [`DEPLOYMENT.md`](./DEPLOYMENT.md) for environment, preview, release, and rollback procedures.
+
+## Release Intelligence Platform
+
+Task 2 introduces a separate versioned Release domain. See:
+
+- [`docs/release-manifest-v1.md`](./docs/release-manifest-v1.md)
+- [`docs/release-pipeline.md`](./docs/release-pipeline.md)
+- [`docs/adr/001-versioned-public-release-manifest.md`](./docs/adr/001-versioned-public-release-manifest.md)
+- [`docs/signed-manifest-design.md`](./docs/signed-manifest-design.md)
+- [`TASK2_REPORT.md`](./TASK2_REPORT.md)
