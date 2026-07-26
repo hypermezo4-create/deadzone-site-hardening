@@ -42,12 +42,14 @@ function getBuildStatusAccent(status: BuildItem["status"]) {
 }
 
 export function DownloadsPageClient({
+    releaseCatalog,
     initialCodename = "",
     initialStyle = "All",
     builds = [],
     catalogAvailable = true,
     rejectedCount = 0,
 }: {
+    releaseCatalog?: React.ReactNode;
     initialCodename?: string;
     initialStyle?: (typeof styleFilters)[number];
     builds?: BuildItem[];
@@ -153,6 +155,8 @@ export function DownloadsPageClient({
                         description="Browse supported Xiaomi, Redmi, POCO, and Pad devices. Select your device to view DeadZone builds, ROM status, and request options."
                         align="center"
                     />
+
+                    {releaseCatalog}
 
                     {!catalogAvailable && (
                         <GlassCard accent="gold" className="mb-8 p-5" role="status">

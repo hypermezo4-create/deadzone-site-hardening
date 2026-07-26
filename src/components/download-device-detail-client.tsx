@@ -47,12 +47,14 @@ function getResolvedHyperOsVersion(build: BuildItem) {
 }
 
 export function DownloadDeviceDetailClient({
+    releaseHistory,
     device,
     builds,
     deadZoneVersion,
     catalogAvailable = true,
     rejectedCount = 0,
 }: {
+    releaseHistory?: React.ReactNode;
     device: SupportedDevice | null;
     builds: BuildItem[];
     deadZoneVersion: string;
@@ -232,6 +234,8 @@ export function DownloadDeviceDetailClient({
                             </div>
                         </GlassCard>
                     </div>
+
+                    {releaseHistory}
 
                     <div className="mt-10">
                         {!catalogAvailable && (

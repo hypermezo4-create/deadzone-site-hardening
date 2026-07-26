@@ -1,5 +1,6 @@
 import { Download, Gem, MessageCircle, ShieldCheck, Sparkles, Smartphone, Zap } from "lucide-react";
 import { MembershipCard } from "@/components/MembershipCard";
+import { ReleaseCard } from "@/components/releases/release-card";
 import { Footer } from "@/components/footer";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
 import { Navbar } from "@/components/navbar";
@@ -9,6 +10,7 @@ import { GlassCard, PlatformPill, RomBadge, SectionHeader } from "@/components/u
 import { supportedDevices } from "@/data/devices";
 import { premiumRomStyles, romStyles } from "@/data/styles";
 import { officialLinks, siteLinks } from "@/lib/links";
+import { getReleaseRegistry } from "@/lib/releases/registry";
 
 const counts = {
     devices: supportedDevices.length,
@@ -23,7 +25,10 @@ const featureCards = [
     "Supported devices span Xiaomi, Redmi, POCO, MIX, Fold, and Pad families.",
 ];
 
-export default function Home() {
+export default async function Home() {
+    const registry = await getReleaseRegistry();
+    const latestReleases = registry.manifest.releases.filter((release) => release.latest).slice(0, 6);
+
     return (
         <main id="main-content" className="page-shell">
             <Starfield />
@@ -82,6 +87,30 @@ export default function Home() {
                         <p className="text-5xl font-black text-white">{counts.premium}</p>
                         <p className="mt-2 text-xs font-black uppercase tracking-[0.22em] text-fuchsia-200">Premium Styles</p>
                     </GlassCard>
+                </div>
+            </section>
+
+            <section className="px-6 py-14">
+                <div className="mx-auto max-w-7xl">
+                    <SectionHeader
+                        eyebrow="Latest Releases"
+                        title="Current DeadZone release intelligence"
+                        description="Stable release records with explicit publication, integrity, freshness, and recommendation states."
+                        align="center"
+                    />
+                    {latestReleases.length ? (
+                        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                            {latestReleases.map((release) => <ReleaseCard key={release.releaseId} release={release} compact />)}
+                        </div>
+                    ) : (
+                        <GlassCard accent="slate" className="p-8 text-center">
+                            <h2 className="text-xl font-black text-white">No validated release records are currently available.</h2>
+                            <p className="mt-3 text-sm text-zinc-400">Check the public status page for the release registry freshness state.</p>
+                        </GlassCard>
+                    )}
+                    <div className="mt-6 flex justify-center">
+                        <PremiumButton href="/downloads" variant="secondary" icon={<Download className="h-5 w-5" />}>Browse release history</PremiumButton>
+                    </div>
                 </div>
             </section>
 
