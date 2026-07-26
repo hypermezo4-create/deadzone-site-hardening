@@ -1,6 +1,4 @@
-"use client";
-
-import { Crown, Download, Gem, MessageCircle, ShieldCheck, Sparkles, Smartphone, Zap } from "lucide-react";
+import { Download, Gem, MessageCircle, ShieldCheck, Sparkles, Smartphone, Zap } from "lucide-react";
 import { MembershipCard } from "@/components/MembershipCard";
 import { Footer } from "@/components/footer";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
@@ -18,24 +16,6 @@ const counts = {
     premium: premiumRomStyles.length,
 };
 
-const spotlightCards = [
-    {
-        title: "DeadZone Lite",
-        copy: "The official public build line: clean, fast, polished, and designed for everyday HyperOS performance.",
-        accent: "cyan" as const,
-    },
-    {
-        title: "Premium Membership",
-        copy: "Unlock GamingPlus, Legend, and Ninja with a more exclusive DeadZone experience shaped around your device.",
-        accent: "gold" as const,
-    },
-    {
-        title: "Official Access",
-        copy: "Explore public builds, check supported devices, and contact MEZO directly for premium membership or build requests.",
-        accent: "magenta" as const,
-    },
-];
-
 const featureCards = [
     "DeadZone is a premium HyperOS ROM project by Mohammed MEZO.",
     "DeadZone Lite is the public build line for fast access and clean releases.",
@@ -45,7 +25,7 @@ const featureCards = [
 
 export default function Home() {
     return (
-        <main className="page-shell">
+        <main id="main-content" className="page-shell">
             <Starfield />
             <Navbar />
 

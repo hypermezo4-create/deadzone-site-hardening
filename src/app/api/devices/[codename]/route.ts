@@ -1,30 +1,32 @@
 import { NextResponse } from "next/server";
 import { findSupportedDevice } from "@/data/devices";
-import { hasPublishedFile, publicBuilds } from "@/lib/builds";
+import { hasPublishedFile, resolveWebsiteBuilds } from "@/lib/builds";
 import { getDeadZoneVersion } from "@/lib/deadzone-version";
 
-export async function GET(request: Request, { params }: { params: { codename: string } }) {
-    const device = findSupportedDevice(params.codename);
+export const revalidate = 300;
+
+export async function GET(_request: Request, { params }: { params: Promise<{ codename: string }> }) {
+    const { codename: rawCodename } = await params;
+    const codename = rawCodename.trim().toLowerCase();
+    const device = findSupportedDevice(codename);
+    if (!device) return NextResponse.json({ error: "Device not found" }, { status: 404 });
+
+    const result = await resolveWebsiteBuilds(codename);
     const deadZoneVersion = getDeadZoneVersion();
+    const roms = result.builds.map((build) => ({
+        id: build.id,
+        flavor: build.style,
+        version: build.romVersion,
+        deadZoneVersion: build.deadZoneVersion || deadZoneVersion,
+        androidVersion: build.androidVersion,
+        hyperOsVersion: build.hyperOsVersion,
+        status: build.status,
+        downloadUrl: hasPublishedFile(build) ? build.downloadUrl : undefined,
+        fileName: hasPublishedFile(build) ? build.filename : undefined,
+        sha256: hasPublishedFile(build) ? build.sha256 : undefined,
+        fileSize: hasPublishedFile(build) ? build.fileSize : undefined,
+        releaseDate: build.updatedAt,
+    }));
 
-    if (!device) {
-        return NextResponse.json({ error: "Device not found" }, { status: 404 });
-    }
-
-    const roms = publicBuilds
-        .filter((build) => build.codename === params.codename)
-        .map((build) => ({
-            id: build.id,
-            flavor: build.style,
-            version: build.romVersion,
-            deadZoneVersion: build.deadZoneVersion || deadZoneVersion,
-            androidVersion: build.androidVersion,
-            hyperOsVersion: build.hyperOsVersion,
-            status: hasPublishedFile(build) ? build.status : "Coming Soon",
-            downloadUrl: hasPublishedFile(build) ? build.downloadUrl : undefined,
-            fileName: hasPublishedFile(build) ? build.filename : undefined,
-            releaseDate: build.updatedAt,
-        }));
-
-    return NextResponse.json({ ...device, roms });
+    return NextResponse.json({ ...device, catalogAvailable: result.ok, roms });
 }

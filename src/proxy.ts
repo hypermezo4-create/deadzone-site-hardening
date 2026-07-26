@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 const restrictedPrefix = "/\u0061dmin";
 const downloadsPrefix = "/downloads";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
     if (request.nextUrl.pathname.startsWith(restrictedPrefix) || request.nextUrl.pathname === "/login") {
         return NextResponse.redirect(new URL("/", request.url));
     }

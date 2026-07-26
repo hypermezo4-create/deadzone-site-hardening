@@ -1,14 +1,18 @@
 import type { MetadataRoute } from "next";
-import { resolveSiteUrl } from "@/lib/site-url";
+import { isProductionSite, productionSiteUrl } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
-    const siteUrl = resolveSiteUrl();
+    if (!isProductionSite()) {
+        return { rules: { userAgent: "*", disallow: "/" } };
+    }
 
     return {
         rules: {
             userAgent: "*",
             allow: "/",
+            disallow: ["/api/", "/login", "/admin/"],
         },
-        sitemap: siteUrl ? `${siteUrl.toString().replace(/\/$/, "")}/sitemap.xml` : undefined,
+        sitemap: new URL("/sitemap.xml", productionSiteUrl).toString(),
+        host: productionSiteUrl.origin,
     };
 }

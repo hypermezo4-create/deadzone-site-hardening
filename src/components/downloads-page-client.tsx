@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
     ArrowRight,
@@ -17,6 +17,7 @@ import { Starfield } from "@/components/starfield";
 import { GlassCard, RomBadge, SectionHeader } from "@/components/ui/deadzone";
 import { supportedDevices } from "@/data/supported-devices";
 import { hasPublishedFile } from "@/lib/builds";
+import { officialLinks } from "@/lib/links";
 import type { BuildItem } from "@/types";
 
 const categoryFilters = ["All", "Xiaomi", "Redmi", "POCO", "Pad", "MIX", "Civi", "Unknown"] as const;
@@ -24,7 +25,7 @@ const chipsetFilters = ["All", "Snapdragon", "MediaTek", "Unknown"] as const;
 const statusFilters = ["All", "Active", "Supported", "Inactive"] as const;
 const styleFilters = ["All", "Lite", "GamingPlus", "Legend", "Ninja"] as const;
 const visibleStep = 24;
-const requestTelegramLink = "https://t.me/xDeadZoneh";
+const requestTelegramLink = officialLinks.buildRequestBot;
 
 function getStatusAccent(status: (typeof supportedDevices)[number]["status"]) {
     if (status === "Active") return "cyan";
@@ -44,10 +45,14 @@ export function DownloadsPageClient({
     initialCodename = "",
     initialStyle = "All",
     builds = [],
+    catalogAvailable = true,
+    rejectedCount = 0,
 }: {
     initialCodename?: string;
     initialStyle?: (typeof styleFilters)[number];
     builds?: BuildItem[];
+    catalogAvailable?: boolean;
+    rejectedCount?: number;
 }) {
     const [query, setQuery] = useState(initialCodename);
     const [activeCategory, setActiveCategory] = useState<(typeof categoryFilters)[number]>("All");
@@ -57,13 +62,6 @@ export function DownloadsPageClient({
     const [visibleCount, setVisibleCount] = useState(visibleStep);
     const [copiedCodename, setCopiedCodename] = useState("");
 
-    useEffect(() => {
-        setQuery(initialCodename);
-    }, [initialCodename]);
-
-    useEffect(() => {
-        setActiveStyle(initialStyle);
-    }, [initialStyle]);
 
     const buildStateByCodename = useMemo(() => {
         const states = new Map<string, BuildItem["status"]>();
@@ -143,7 +141,7 @@ export function DownloadsPageClient({
     }
 
     return (
-        <main className="page-shell">
+        <main id="main-content" className="page-shell">
             <Starfield />
             <Navbar />
 
@@ -155,6 +153,18 @@ export function DownloadsPageClient({
                         description="Browse supported Xiaomi, Redmi, POCO, and Pad devices. Select your device to view DeadZone builds, ROM status, and request options."
                         align="center"
                     />
+
+                    {!catalogAvailable && (
+                        <GlassCard accent="gold" className="mb-8 p-5" role="status">
+                            <p className="font-black text-white">Live ROM catalog temporarily unavailable</p>
+                            <p className="mt-1 text-sm leading-6 text-zinc-300">Supported-device browsing remains available. Download counts and build badges are hidden until the upstream catalog is reachable.</p>
+                        </GlassCard>
+                    )}
+                    {rejectedCount > 0 && catalogAvailable && (
+                        <GlassCard accent="gold" className="mb-8 p-5" role="status">
+                            <p className="text-sm leading-6 text-zinc-300">Some upstream records were excluded because they did not pass public validation.</p>
+                        </GlassCard>
+                    )}
 
                     <div className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                         <GlassCard accent="cyan" className="p-6">

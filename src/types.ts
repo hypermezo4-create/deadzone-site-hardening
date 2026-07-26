@@ -69,6 +69,7 @@ export type OfficialLinks = {
     screenshotsCloud: string;
     supportedDevices: string;
     groupRules: string;
+    buildRequestBot: string;
 };
 
 export type SiteLinks = {

@@ -2,22 +2,25 @@ import type { Metadata } from "next";
 import { DownloadsPageClient } from "@/components/downloads-page-client";
 import { resolveWebsiteBuilds } from "@/lib/builds";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
-    title: "DeadZone Download Center | Supported Devices and ROM Access",
+    title: "Download Center",
     description:
-        "Browse DeadZone supported devices by name, codename, category, and style. Open a device detail page to view builds, ROM status, and request options.",
-    alternates: {
-        canonical: "/downloads",
-    },
+        "Browse DeadZone supported devices by name, codename, category, and style. Open a device page to view build status and ROM metadata.",
+    alternates: { canonical: "/downloads" },
 };
 
 export default async function DownloadsPage({
     searchParams,
 }: {
-    searchParams?: { codename?: string; style?: string };
+    searchParams: Promise<{ codename?: string | string[]; style?: string | string[] }>;
 }) {
-    const initialCodename = (searchParams?.codename || "").trim().toLowerCase();
-    const style = (searchParams?.style || "").trim();
+    const resolved = await searchParams;
+    const rawCodename = Array.isArray(resolved.codename) ? resolved.codename[0] : resolved.codename;
+    const rawStyle = Array.isArray(resolved.style) ? resolved.style[0] : resolved.style;
+    const initialCodename = String(rawCodename || "").trim().toLowerCase();
+    const style = String(rawStyle || "").trim();
     const initialStyle = style === "Lite" || style === "GamingPlus" || style === "Legend" || style === "Ninja" ? style : "All";
     const buildResponse = await resolveWebsiteBuilds();
 
@@ -26,6 +29,8 @@ export default async function DownloadsPage({
             initialCodename={initialCodename}
             initialStyle={initialStyle}
             builds={buildResponse.builds}
+            catalogAvailable={buildResponse.ok}
+            rejectedCount={buildResponse.rejectedCount}
         />
     );
 }

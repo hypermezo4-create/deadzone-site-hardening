@@ -6,9 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint --max-warnings=0",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run lint && npm run typecheck && npm run test:static && npm run build && npm run test:integration",
+    "verify": "npm run lint && npm run typecheck && npm run test:unit && npm run test:static && npm run build && npm run test:integration && npm run test:headers",
     "audit:device-images": "node scripts/audit-device-images.mjs",
     "import:device-images": "node scripts/import-device-images.mjs",
     "test:static": "node scripts/verify-device-images.mjs",
@@ -21,32 +21,59 @@
     "test:premium": "node scripts/verify-premium-page.mjs",
     "test:showcase": "node scripts/verify-showcase-page.mjs",
     "test:status": "node scripts/verify-status-page.mjs",
-    "test:support": "node scripts/verify-support-pages.mjs"
+    "test:support": "node scripts/verify-support-pages.mjs",
+    "test:unit": "tsx --test tests/**/*.test.ts",
+    "test:headers": "node scripts/verify-security-headers.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.0",
-    "framer-motion": "^11.0.0",
-    "lucide-react": "^0.344.0",
-    "next": "^14.2.35",
-    "next-themes": "^0.2.1",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "recharts": "^3.7.0",
-    "sharp": "^0.35.3",
+    "framer-motion": "12.42.2",
+    "lucide-react": "1.27.0",
+    "next": "16.2.12",
+    "next-themes": "0.4.6",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "recharts": "3.10.1",
+    "sharp": "0.35.3",
     "tailwind-merge": "^2.2.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
-    "@types/react": "^18.3.28",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
     "autoprefixer": "^10.4.17",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^14.2.35",
-    "postcss": "^8.5.18",
+    "eslint": "9.39.2",
+    "eslint-config-next": "16.2.12",
+    "postcss": "8.5.23",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5.3.0"
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
   },
   "engines": {
     "node": ">=20.9.0"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss",
+      "sharp": "$sharp"
+    },
+    "minimatch@3.1.5": {
+      "brace-expansion": "1.1.16"
+    },
+    "anymatch@3.1.3": {
+      "picomatch": "2.3.2"
+    },
+    "readdirp@3.6.0": {
+      "picomatch": "2.3.2"
+    },
+    "micromatch@4.0.8": {
+      "picomatch": "2.3.2"
+    },
+    "tinyglobby@0.2.15": {
+      "picomatch": "4.0.5"
+    },
+    "fdir@6.5.0": {
+      "picomatch": "4.0.5"
+    }
   }
 }
