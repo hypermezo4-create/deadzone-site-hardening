@@ -21,7 +21,7 @@ import { officialLinks } from "@/lib/links";
 import type { BuildItem } from "@/types";
 import type { SupportedDevice } from "@/data/supported-devices";
 
-const requestTelegramLink = "https://t.me/xDeadZoneh";
+const requestTelegramLink = officialLinks.buildRequestBot;
 
 function styleAccent(style: BuildItem["style"] | SupportedDevice["supportedStyles"][number]) {
     if (style === "Lite") return "cyan";
@@ -50,30 +50,37 @@ export function DownloadDeviceDetailClient({
     device,
     builds,
     deadZoneVersion,
+    catalogAvailable = true,
+    rejectedCount = 0,
 }: {
     device: SupportedDevice | null;
     builds: BuildItem[];
     deadZoneVersion: string;
+    catalogAvailable?: boolean;
+    rejectedCount?: number;
 }) {
     const [copiedValue, setCopiedValue] = useState("");
 
-    async function copyCommand(codename: string) {
-        const command = `/mezo ${codename}`;
-
+    async function copyValue(value: string) {
+        if (!value) return;
         try {
-            await navigator.clipboard.writeText(command);
-            setCopiedValue(command);
+            await navigator.clipboard.writeText(value);
+            setCopiedValue(value);
             window.setTimeout(() => {
-                setCopiedValue((current) => (current === command ? "" : current));
+                setCopiedValue((current) => (current === value ? "" : current));
             }, 2000);
         } catch (error) {
-            console.error("Copy command failed:", error);
+            console.error("Clipboard copy failed:", error);
         }
+    }
+
+    async function copyCommand(codename: string) {
+        await copyValue(`/mezo ${codename}`);
     }
 
     if (!device) {
         return (
-            <main className="page-shell">
+            <main id="main-content" className="page-shell">
                 <Starfield />
                 <Navbar />
 
@@ -118,7 +125,7 @@ export function DownloadDeviceDetailClient({
     }, {});
 
     return (
-        <main className="page-shell">
+        <main id="main-content" className="page-shell">
             <Starfield />
             <Navbar />
 
@@ -227,6 +234,22 @@ export function DownloadDeviceDetailClient({
                     </div>
 
                     <div className="mt-10">
+                        {!catalogAvailable && (
+                            <GlassCard accent="gold" className="mb-6 p-5" role="status">
+                                <div className="flex items-start gap-3">
+                                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" />
+                                    <div>
+                                        <p className="font-black text-white">Live build catalog is temporarily unavailable.</p>
+                                        <p className="mt-1 text-sm leading-6 text-zinc-300">Device information is still available, but no ROM should be assumed available until the catalog reconnects.</p>
+                                    </div>
+                                </div>
+                            </GlassCard>
+                        )}
+                        {rejectedCount > 0 && catalogAvailable && (
+                            <GlassCard accent="gold" className="mb-6 p-5" role="status">
+                                <p className="text-sm leading-6 text-zinc-300">Some upstream build records were hidden because they failed public validation.</p>
+                            </GlassCard>
+                        )}
                         <SectionHeader
                             eyebrow="Build Catalog"
                             title="Available DeadZone Builds"
@@ -286,6 +309,21 @@ export function DownloadDeviceDetailClient({
                                                         <div>
                                                             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">SHA256</p>
                                                             <p className="mt-1 break-all font-mono text-xs text-cyan-100">{build.sha256}</p>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => copyValue(build.sha256 || "")}
+                                                                className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-300/20 bg-cyan-400/10 px-3 text-[10px] font-black uppercase tracking-[0.14em] text-cyan-100 transition hover:border-cyan-300/40"
+                                                            >
+                                                                {copiedValue === build.sha256 ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                                                                {copiedValue === build.sha256 ? "SHA256 Copied" : "Copy SHA256"}
+                                                            </button>
+                                                            <details className="mt-3 text-xs text-zinc-400">
+                                                                <summary className="cursor-pointer font-bold text-zinc-300">How to verify the download</summary>
+                                                                <div className="mt-2 space-y-1 font-mono">
+                                                                    <p>Windows: certutil -hashfile &lt;file.zip&gt; SHA256</p>
+                                                                    <p>Linux/macOS: sha256sum &lt;file.zip&gt;</p>
+                                                                </div>
+                                                            </details>
                                                         </div>
                                                     </div>
 
@@ -296,7 +334,7 @@ export function DownloadDeviceDetailClient({
                                                             rel="noopener noreferrer"
                                                             className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-cyan-400 px-4 text-xs font-black uppercase tracking-[0.16em] text-slate-950 transition hover:bg-cyan-300"
                                                         >
-                                                            Verified Download
+                                                            Download ROM
                                                         </a>
                                                         {build.changelogUrl ? (
                                                             <a

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Cpu, Download, RadioTower, Send, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { Cpu, Download, RadioTower, Send, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
 import { PremiumButton } from "./ui/premium-button";
 import { useRouter } from "next/navigation";
 import { GlassCard, PlatformPill, RomBadge } from "./ui/deadzone";

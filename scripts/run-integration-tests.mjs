@@ -13,9 +13,11 @@ const integrationScripts = [
   "scripts/verify-showcase-page.mjs",
   "scripts/verify-status-page.mjs",
   "scripts/verify-support-pages.mjs",
+  "scripts/verify-security-headers.mjs",
 ];
 
 let server;
+let serverOutput = "";
 let shuttingDown = false;
 
 function run(command, args, options = {}) {
@@ -94,7 +96,6 @@ async function main() {
     detached: true,
   });
 
-  let serverOutput = "";
   const collect = (chunk) => {
     serverOutput += chunk.toString();
     if (serverOutput.length > 12000) serverOutput = serverOutput.slice(-12000);

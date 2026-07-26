@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
-export default function LegacyDeviceDownloadPage({ params }: { params: { codename: string } }) {
-    redirect(`/downloads/${params.codename.trim().toLowerCase()}`);
+export default async function LegacyDeviceDownloadPage({ params }: { params: Promise<{ codename: string }> }) {
+    const { codename } = await params;
+    redirect(`/downloads/${codename.trim().toLowerCase()}`);
 }

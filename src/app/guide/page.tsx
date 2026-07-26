@@ -39,7 +39,7 @@ const infoChecklist = [
 
 export default function GuidePage() {
     return (
-        <main className="page-shell">
+        <main id="main-content" className="page-shell">
             <Starfield />
             <Navbar />
 

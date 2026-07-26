@@ -1,72 +1,96 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export function Starfield() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        if (!canvas) return;
+        const context = canvas?.getContext("2d");
+        if (!canvas || !context) return;
 
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let animationFrameId = 0;
+        let visible = !document.hidden;
+        let lastFrame = 0;
+        let stars: Array<{ x: number; y: number; size: number; velocity: number }> = [];
 
-        let animationFrameId: number;
-        let stars: { x: number; y: number; size: number; velocity: number }[] = [];
-
-        const resize = () => {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            initStars();
+        const initialize = () => {
+            const devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            canvas.width = Math.floor(width * devicePixelRatio);
+            canvas.height = Math.floor(height * devicePixelRatio);
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+            context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+            const density = width < 640 ? 24_000 : 16_000;
+            const count = Math.min(120, Math.floor((width * height) / density));
+            stars = Array.from({ length: count }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                size: Math.random() * 1.3 + 0.2,
+                velocity: Math.random() * 0.12 + 0.04,
+            }));
         };
 
-        const initStars = () => {
-            stars = [];
-            const count = Math.floor((canvas.width * canvas.height) / 10000);
-            for (let i = 0; i < count; i++) {
-                stars.push({
-                    x: Math.random() * canvas.width,
-                    y: Math.random() * canvas.height,
-                    size: Math.random() * 1.5,
-                    velocity: Math.random() * 0.2 + 0.1,
-                });
+        const render = (timestamp: number, advance: boolean) => {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            context.clearRect(0, 0, width, height);
+            context.fillStyle = "rgba(255, 255, 255, 0.72)";
+            for (const star of stars) {
+                context.beginPath();
+                context.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                context.fill();
+                if (advance) {
+                    star.y -= star.velocity * Math.min(timestamp - lastFrame, 34);
+                    if (star.y < -2) {
+                        star.y = height + 2;
+                        star.x = Math.random() * width;
+                    }
+                }
             }
         };
 
-        const draw = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-
-            stars.forEach((star) => {
-                ctx.beginPath();
-                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
-                ctx.fill();
-
-                star.y -= star.velocity;
-                if (star.y < 0) {
-                    star.y = canvas.height;
-                    star.x = Math.random() * canvas.width;
-                }
-            });
-
-            animationFrameId = requestAnimationFrame(draw);
+        const draw = (timestamp: number) => {
+            if (!visible) return;
+            const shouldAdvance = !reducedMotion.matches && timestamp - lastFrame >= 33;
+            if (shouldAdvance || lastFrame === 0) {
+                render(timestamp, shouldAdvance);
+                lastFrame = timestamp;
+            }
+            animationFrameId = window.requestAnimationFrame(draw);
         };
 
-        window.addEventListener("resize", resize);
-        resize();
-        draw();
+        const restart = () => {
+            window.cancelAnimationFrame(animationFrameId);
+            lastFrame = 0;
+            if (visible) animationFrameId = window.requestAnimationFrame(draw);
+        };
+        const handleVisibility = () => {
+            visible = !document.hidden;
+            restart();
+        };
+        const handleMotion = () => {
+            render(performance.now(), false);
+            restart();
+        };
+
+        initialize();
+        restart();
+        window.addEventListener("resize", initialize, { passive: true });
+        document.addEventListener("visibilitychange", handleVisibility);
+        reducedMotion.addEventListener("change", handleMotion);
 
         return () => {
-            window.removeEventListener("resize", resize);
-            cancelAnimationFrame(animationFrameId);
+            window.cancelAnimationFrame(animationFrameId);
+            window.removeEventListener("resize", initialize);
+            document.removeEventListener("visibilitychange", handleVisibility);
+            reducedMotion.removeEventListener("change", handleMotion);
         };
     }, []);
 
-    return (
-        <canvas
-            ref={canvasRef}
-            className="fixed inset-0 pointer-events-none opacity-40 -z-10"
-        />
-    );
+    return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 opacity-40" />;
 }

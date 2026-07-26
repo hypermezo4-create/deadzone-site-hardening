@@ -1,46 +1,160 @@
+import { findSupportedDeviceRecord } from "@/data/supported-devices";
 import type { BuildItem } from "@/types";
 
 export const publicBuilds: BuildItem[] = [];
 
-const validStyles: BuildItem["style"][] = ["Lite", "GamingPlus", "Legend", "Ninja"];
-const validStatuses: BuildItem["status"][] = ["Available", "Coming Soon", "Building", "Failed", "Processing Metadata", "Upload Pending", "Metadata Incomplete", "ROM Link Available"];
+const BUILD_API_TIMEOUT_MS = 8_000;
+const MAX_BUILD_PAYLOAD_BYTES = 1_000_000;
+const DEFAULT_DEADZONE_VERSION = "v1.06";
+const DEFAULT_DOWNLOAD_HOSTS = ["drive.google.com"];
+const DEFAULT_CHANGELOG_HOSTS = ["drive.google.com", "t.me"];
+
+const validStyles = new Set<BuildItem["style"]>(["Lite", "GamingPlus", "Legend", "Ninja"]);
+const validStatuses = new Set<BuildItem["status"]>([
+    "Available",
+    "Coming Soon",
+    "Building",
+    "Failed",
+    "Processing Metadata",
+    "Upload Pending",
+    "Metadata Incomplete",
+    "ROM Link Available",
+]);
 
 export type PublicBuildsResponse = {
     ok: boolean;
     builds: BuildItem[];
+    source: "remote" | "fallback" | "unavailable";
+    rejectedCount: number;
+    error?: "unconfigured" | "upstream_unavailable" | "invalid_response";
 };
 
-const defaultDeadZoneVersion = "v1.06";
+type RawBuild = Record<string, unknown>;
+
+type NormalizedCollection = {
+    builds: BuildItem[];
+    rejectedCount: number;
+};
+
+function readString(input: RawBuild, keys: string[]) {
+    for (const key of keys) {
+        const value = input[key];
+        if (typeof value === "string" && value.trim()) return value.trim();
+        if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    }
+    return "";
+}
+
+function configuredHosts(envName: string, defaults: string[]) {
+    const configured = String(process.env[envName] || "")
+        .split(",")
+        .map((host) => host.trim().toLowerCase())
+        .filter(Boolean);
+    return new Set([...defaults, ...configured]);
+}
+
+function isTrustedHost(hostname: string, allowedHosts: Set<string>) {
+    const normalized = hostname.toLowerCase().replace(/\.$/, "");
+    return Array.from(allowedHosts).some((allowed) => normalized === allowed || normalized.endsWith(`.${allowed}`));
+}
+
+function sanitizeTrustedUrl(value: unknown, allowedHosts: Set<string>) {
+    const raw = typeof value === "string" ? value.trim() : "";
+    if (!raw || raw.length > 2_048) return "";
+
+    try {
+        const parsed = new URL(raw);
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password) return "";
+        if (!isTrustedHost(parsed.hostname, allowedHosts)) return "";
+        parsed.hash = "";
+        return parsed.toString();
+    } catch {
+        return "";
+    }
+}
+
+function normalizeCodename(value: unknown) {
+    const codename = typeof value === "string" ? value.trim().toLowerCase() : "";
+    if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(codename)) return "";
+    return findSupportedDeviceRecord(codename) ? codename : "";
+}
+
+function normalizeStyle(value: unknown): BuildItem["style"] | null {
+    const normalized = typeof value === "string" ? value.trim().toLowerCase().replace(/[\s_-]+/g, "") : "";
+    const mapped = normalized === "deadzonelite" || normalized === "lite"
+        ? "Lite"
+        : normalized === "gamingplus"
+            ? "GamingPlus"
+            : normalized === "legend"
+                ? "Legend"
+                : normalized === "ninja"
+                    ? "Ninja"
+                    : null;
+    return mapped && validStyles.has(mapped) ? mapped : null;
+}
+
+function normalizeStatus(value: unknown, fields: { downloadUrl: string; filename: string; sha256: string; fileSize: string }) {
+    const normalized = typeof value === "string"
+        ? value.trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ")
+        : "";
+
+    const mapped: BuildItem["status"] | null = normalized === "available" || normalized === "ready"
+        ? "Available"
+        : normalized === "coming soon" || normalized === "planned"
+            ? "Coming Soon"
+            : normalized === "building" || normalized === "in progress"
+                ? "Building"
+                : normalized === "failed" || normalized === "broken"
+                    ? "Failed"
+                    : normalized === "processing metadata"
+                        ? "Processing Metadata"
+                        : normalized === "upload pending"
+                            ? "Upload Pending"
+                            : normalized === "rom link available"
+                                ? "ROM Link Available"
+                                : normalized === "metadata incomplete" || normalized === "uploaded, verifying metadata"
+                                    ? "Metadata Incomplete"
+                                    : null;
+
+    if (normalized && (!mapped || !validStatuses.has(mapped))) return null;
+    if (mapped) return mapped;
+    if (fields.downloadUrl && fields.filename && (!fields.sha256 || !fields.fileSize)) return "Metadata Incomplete";
+    if (fields.downloadUrl) return "ROM Link Available";
+    if (fields.filename) return "Upload Pending";
+    return "Coming Soon";
+}
+
+function stableHash(value: string) {
+    let hash = 2_166_136_261;
+    for (let index = 0; index < value.length; index += 1) {
+        hash ^= value.charCodeAt(index);
+        hash = Math.imul(hash, 16_777_619);
+    }
+    return (hash >>> 0).toString(36);
+}
+
+function sanitizeId(value: unknown) {
+    const raw = typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+    return /^[a-zA-Z0-9._:-]{1,100}$/.test(raw) ? raw : "";
+}
 
 export function deriveHyperOsVersion(value: string | undefined) {
     const text = String(value || "").trim();
-    if (!text) {
-        return "";
-    }
-
-    const osMatch = text.match(/^(OS[1-3])(?:[.\s]|$)/i);
-    if (osMatch?.[1]) {
-        return osMatch[1].toUpperCase();
-    }
-
-    if (/^V14/i.test(text)) {
-        return "MIUI 14";
-    }
-
+    if (!text) return "";
+    const osMatch = text.match(/^(OS[1-9])(?:[.\s]|$)/i);
+    if (osMatch?.[1]) return osMatch[1].toUpperCase();
+    if (/^V14/i.test(text)) return "MIUI 14";
     return "";
 }
 
 export function deriveRegion(value: string | undefined, romVersion?: string | undefined) {
+    const knownRegions = new Set([
+        "ChinaStable", "EEAStable", "GlobalStable", "IndiaStable", "RussiaStable", "TurkeyStable", "TaiwanStable", "IndonesiaStable", "Unknown",
+    ]);
     const direct = String(value || "").trim();
-    if (direct && direct.toLowerCase() !== "unknown") {
-        return direct;
-    }
+    if (knownRegions.has(direct)) return direct;
 
     const normalizedRom = String(romVersion || "").trim().toUpperCase();
-    if (!normalizedRom) {
-        return "Unknown";
-    }
-
     if (normalizedRom.endsWith("CNXM")) return "ChinaStable";
     if (normalizedRom.endsWith("EUXM")) return "EEAStable";
     if (normalizedRom.endsWith("MIXM")) return "GlobalStable";
@@ -49,94 +163,21 @@ export function deriveRegion(value: string | undefined, romVersion?: string | un
     if (normalizedRom.endsWith("TRXM")) return "TurkeyStable";
     if (normalizedRom.endsWith("TWXM")) return "TaiwanStable";
     if (normalizedRom.endsWith("IDXM")) return "IndonesiaStable";
-
     return "Unknown";
 }
 
-function normalizeStyle(input: unknown): BuildItem["style"] {
-    const value = String(input || "").trim().toLowerCase();
-    if (value === "deadzone lite" || value === "lite") return "Lite";
-    if (value === "gamingplus") return "GamingPlus";
-    if (value === "legend") return "Legend";
-    if (value === "ninja") return "Ninja";
-    return "Lite";
-}
-
-function normalizeStatus(input: unknown): BuildItem["status"] {
-    const value = String(input || "").trim().toLowerCase().replace(/[_-]+/g, " ");
-    if (value === "available" || value === "ready") return "Available";
-    if (value === "coming soon" || value === "planned") return "Coming Soon";
-    if (value === "building" || value === "in progress") return "Building";
-    if (value === "failed" || value === "broken") return "Failed";
-    if (value === "processing metadata") return "Processing Metadata";
-    if (value === "upload pending") return "Upload Pending";
-    if (value === "rom link available") return "ROM Link Available";
-    if (value === "metadata incomplete" || value === "uploaded, verifying metadata") return "Metadata Incomplete";
-    return "Available";
-}
-
-export function normalizeBuildRecord(input: any): BuildItem {
-    const codename = String(input?.codename || input?.device_codename || "").toLowerCase();
-    const normalizedStyle = normalizeStyle(input?.style);
-    const normalizedStatus = normalizeStatus(input?.status);
-
-    const romVersion = input?.romVersion || input?.rom || input?.rom_version || undefined;
-
-    return {
-        id: String(input?.id || codename || input?.filename || `build-${Math.random().toString(36).slice(2, 10)}`),
-        deviceName: String(input?.deviceName || input?.device || input?.device_name || "Unknown Xiaomi Device"),
-        codename,
-        romVersion,
-        deadZoneVersion: input?.deadZoneVersion || input?.deadzone_version || input?.version || defaultDeadZoneVersion,
-        androidVersion: input?.androidVersion || input?.android_version || input?.android || "Unknown",
-        hyperOsVersion: input?.hyperOsVersion || input?.hyperosVersion || input?.hyperOSVersion || input?.hyperos || deriveHyperOsVersion(romVersion) || undefined,
-        region: deriveRegion(input?.region, romVersion),
-        fileSize: input?.fileSize || input?.file_size || input?.size || undefined,
-        filename: input?.filename || input?.final_zip || "",
-        downloadUrl: input?.downloadUrl || input?.download || input?.drive_link || "",
-        changelogUrl: input?.changelogUrl || input?.changelog || input?.changelog_link || "",
-        sha256: input?.sha256 || input?.hash || input?.checksum || undefined,
-        updatedAt: input?.updatedAt || input?.updated_at || undefined,
-        style: validStyles.includes(normalizedStyle) ? normalizedStyle : "Lite",
-        status: validStatuses.includes(normalizedStatus) ? normalizedStatus : "Available",
-    };
-}
-
-export function normalizeBuildRecords(input: unknown): BuildItem[] {
-    if (!Array.isArray(input)) return [];
-    return input.map(normalizeBuildRecord);
-}
-
-export function getPublicBuilds(input: unknown): BuildItem[] {
-    return normalizeBuildRecords(input);
-}
-
-export function hasPublishedFile(build: BuildItem) {
-    return Boolean(
-        sanitizePublicDownloadUrl(build.downloadUrl) &&
-        sanitizePublicFilename(build.filename) &&
-        sanitizePublicSha256(build.sha256) &&
-        sanitizePublicFileSize(build.fileSize),
-    );
-}
-
 export function sanitizePublicDownloadUrl(value: string | undefined) {
-    const url = String(value || "").trim();
+    return sanitizeTrustedUrl(value, configuredHosts("DEADZONE_DOWNLOAD_ALLOWED_HOSTS", DEFAULT_DOWNLOAD_HOSTS));
+}
 
-    if (!url) {
-        return "";
-    }
-
-    try {
-        const parsed = new URL(url);
-        return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : "";
-    } catch {
-        return "";
-    }
+export function sanitizePublicChangelogUrl(value: string | undefined) {
+    return sanitizeTrustedUrl(value, configuredHosts("DEADZONE_CHANGELOG_ALLOWED_HOSTS", DEFAULT_CHANGELOG_HOSTS));
 }
 
 export function sanitizePublicFilename(value: string | undefined) {
-    return String(value || "").trim();
+    const filename = String(value || "").trim();
+    if (!filename || filename.length > 255 || /[\\/\0-\x1f\x7f]/.test(filename)) return "";
+    return filename.toLowerCase().endsWith(".zip") ? filename : "";
 }
 
 export function sanitizePublicSha256(value: string | undefined) {
@@ -144,32 +185,100 @@ export function sanitizePublicSha256(value: string | undefined) {
     return /^[a-f0-9]{64}$/.test(normalized) ? normalized : "";
 }
 
-export function sanitizePublicFileSize(value: string | undefined) {
-    return String(value || "").trim();
+export function sanitizePublicFileSize(value: string | number | undefined) {
+    if (typeof value === "number") {
+        return Number.isSafeInteger(value) && value > 0 ? `${value} B` : "";
+    }
+    const normalized = String(value || "").trim().replace(/\s+/g, " ");
+    return /^(?:\d{1,12})(?:\.\d{1,3})? (?:B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)$/.test(normalized) ? normalized : "";
+}
+
+function sanitizeTimestamp(value: unknown) {
+    const raw = typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+    if (!raw) return "";
+    const timestamp = new Date(raw);
+    return Number.isNaN(timestamp.getTime()) ? "" : timestamp.toISOString();
+}
+
+export function normalizeBuildRecord(input: unknown): BuildItem | null {
+    if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+    const raw = input as RawBuild;
+    const codename = normalizeCodename(readString(raw, ["codename", "device_codename"]));
+    const style = normalizeStyle(raw.style);
+    if (!codename || !style) return null;
+
+    const device = findSupportedDeviceRecord(codename);
+    if (!device) return null;
+
+    const romVersion = readString(raw, ["romVersion", "rom", "rom_version"]) || undefined;
+    const filename = sanitizePublicFilename(readString(raw, ["filename", "final_zip"]));
+    const downloadUrl = sanitizePublicDownloadUrl(readString(raw, ["downloadUrl", "download", "drive_link"]));
+    const changelogUrl = sanitizePublicChangelogUrl(readString(raw, ["changelogUrl", "changelog", "changelog_link"]));
+    const sha256 = sanitizePublicSha256(readString(raw, ["sha256", "hash", "checksum"]));
+    const fileSize = sanitizePublicFileSize(raw.fileSize as string | number | undefined)
+        || sanitizePublicFileSize(raw.file_size as string | number | undefined)
+        || sanitizePublicFileSize(raw.size as string | number | undefined);
+    const updatedAt = sanitizeTimestamp(raw.updatedAt ?? raw.updated_at);
+    const status = normalizeStatus(raw.status, { downloadUrl, filename, sha256, fileSize });
+    if (!status) return null;
+
+    const providedId = sanitizeId(raw.id);
+    const identity = [codename, style, romVersion || "", filename, updatedAt].join("|");
+
+    return {
+        id: providedId || `build-${stableHash(identity)}`,
+        deviceName: device.name,
+        codename,
+        romVersion,
+        deadZoneVersion: readString(raw, ["deadZoneVersion", "deadzone_version", "version"]) || DEFAULT_DEADZONE_VERSION,
+        androidVersion: readString(raw, ["androidVersion", "android_version", "android"]) || "Unknown",
+        hyperOsVersion: readString(raw, ["hyperOsVersion", "hyperosVersion", "hyperOSVersion", "hyperos"]) || deriveHyperOsVersion(romVersion) || undefined,
+        region: deriveRegion(readString(raw, ["region"]), romVersion),
+        fileSize: fileSize || undefined,
+        filename: filename || undefined,
+        downloadUrl: downloadUrl || undefined,
+        changelogUrl: changelogUrl || undefined,
+        sha256: sha256 || undefined,
+        updatedAt: updatedAt || undefined,
+        style,
+        status,
+    };
+}
+
+export function normalizeBuildRecords(input: unknown): NormalizedCollection {
+    if (!Array.isArray(input)) return { builds: [], rejectedCount: 0 };
+    const builds: BuildItem[] = [];
+    let rejectedCount = 0;
+    for (const record of input) {
+        const normalized = normalizeBuildRecord(record);
+        if (normalized) builds.push(normalized);
+        else rejectedCount += 1;
+    }
+    return { builds, rejectedCount };
+}
+
+export function getPublicBuilds(input: unknown) {
+    return normalizeBuildRecords(input).builds;
+}
+
+export function hasPublishedFile(build: BuildItem) {
+    return Boolean(
+        sanitizePublicDownloadUrl(build.downloadUrl)
+        && sanitizePublicFilename(build.filename)
+        && sanitizePublicSha256(build.sha256)
+        && sanitizePublicFileSize(build.fileSize),
+    );
 }
 
 export function getBuildAvailabilityStatus(build: BuildItem): BuildItem["status"] {
-    if (hasPublishedFile(build)) {
-        return build.status === "Available" ? "Available" : build.status;
-    }
-
-    const hasDownloadUrl = Boolean(sanitizePublicDownloadUrl(build.downloadUrl));
-    const hasFilename = Boolean(sanitizePublicFilename(build.filename));
-    const hasSha = Boolean(sanitizePublicSha256(build.sha256));
-    const hasSize = Boolean(sanitizePublicFileSize(build.fileSize));
-
-    if (hasDownloadUrl && hasFilename && (!hasSha || !hasSize)) {
-        return "Metadata Incomplete";
-    }
-
-    if (hasDownloadUrl && (!hasSha || !hasSize)) {
-        return "ROM Link Available";
-    }
-
-    if (hasFilename && !hasDownloadUrl) {
-        return "Upload Pending";
-    }
-
+    if (hasPublishedFile(build)) return build.status === "Available" ? "Available" : build.status;
+    const downloadUrl = sanitizePublicDownloadUrl(build.downloadUrl);
+    const filename = sanitizePublicFilename(build.filename);
+    const sha256 = sanitizePublicSha256(build.sha256);
+    const fileSize = sanitizePublicFileSize(build.fileSize);
+    if (downloadUrl && filename && (!sha256 || !fileSize)) return "Metadata Incomplete";
+    if (downloadUrl) return "ROM Link Available";
+    if (filename) return "Upload Pending";
     return build.status === "Available" ? "Coming Soon" : build.status;
 }
 
@@ -179,26 +288,16 @@ export function sanitizeBuildForPublicResponse(build: BuildItem): BuildItem {
     const sha256 = sanitizePublicSha256(build.sha256);
     const fileSize = sanitizePublicFileSize(build.fileSize);
     const published = Boolean(downloadUrl && filename && sha256 && fileSize);
-    const normalizedStatus = getBuildAvailabilityStatus({
-        ...build,
-        downloadUrl,
-        filename,
-        sha256,
-        fileSize,
-    });
-
     return {
         ...build,
-        deadZoneVersion: build.deadZoneVersion || defaultDeadZoneVersion,
-        status: published ? (build.status === "Available" ? "Available" : build.status) : normalizedStatus,
+        status: published ? build.status : getBuildAvailabilityStatus({ ...build, downloadUrl, filename, sha256, fileSize }),
         downloadUrl: downloadUrl || undefined,
         filename: filename || undefined,
         sha256: published ? sha256 : undefined,
         fileSize: published ? fileSize : undefined,
-        changelogUrl: published ? sanitizePublicDownloadUrl(build.changelogUrl) || undefined : undefined,
+        changelogUrl: sanitizePublicChangelogUrl(build.changelogUrl) || undefined,
+        updatedAt: sanitizeTimestamp(build.updatedAt) || undefined,
         region: deriveRegion(build.region, build.romVersion),
-        androidVersion: build.androidVersion || "Unknown",
-        hyperOsVersion: build.hyperOsVersion || deriveHyperOsVersion(build.romVersion) || undefined,
     };
 }
 
@@ -206,29 +305,59 @@ export function sanitizeBuildsForPublicResponse(builds: BuildItem[]) {
     return builds.map(sanitizeBuildForPublicResponse);
 }
 
+function validateApiBase(base: string) {
+    try {
+        const parsed = new URL(base);
+        return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.toString().replace(/\/$/, "") : "";
+    } catch {
+        return "";
+    }
+}
+
 export async function fetchRemoteBuilds(base: string, codename?: string | null): Promise<PublicBuildsResponse> {
-    const workerBase = base.replace(/\/+$/, "");
+    const workerBase = validateApiBase(base);
+    if (!workerBase) return { ok: false, builds: [], source: "unavailable", rejectedCount: 0, error: "invalid_response" };
     const endpoint = codename
         ? `${workerBase}/api/builds?codename=${encodeURIComponent(codename)}`
         : `${workerBase}/api/builds`;
 
-    const response = await fetch(endpoint, {
-        cache: "no-store",
-        headers: {
-            Accept: "application/json",
-        },
-    });
+    try {
+        const response = await fetch(endpoint, {
+            headers: { Accept: "application/json" },
+            next: { revalidate: 300 },
+            signal: AbortSignal.timeout(BUILD_API_TIMEOUT_MS),
+        });
+        const contentType = response.headers.get("content-type") || "";
+        const contentLength = Number(response.headers.get("content-length") || 0);
+        if (!response.ok || !contentType.toLowerCase().includes("application/json") || contentLength > MAX_BUILD_PAYLOAD_BYTES) {
+            console.error("DeadZone build API rejected response", { status: response.status, contentType, contentLength });
+            return { ok: false, builds: [], source: "unavailable", rejectedCount: 0, error: "upstream_unavailable" };
+        }
 
-    if (!response.ok) {
-        return { ok: false, builds: [] };
+        const text = await response.text();
+        if (Buffer.byteLength(text, "utf8") > MAX_BUILD_PAYLOAD_BYTES) {
+            return { ok: false, builds: [], source: "unavailable", rejectedCount: 0, error: "invalid_response" };
+        }
+        const payload: unknown = JSON.parse(text);
+        const source = Array.isArray(payload)
+            ? payload
+            : payload && typeof payload === "object" && "builds" in payload
+                ? (payload as { builds?: unknown }).builds
+                : null;
+        if (!Array.isArray(source)) {
+            return { ok: false, builds: [], source: "unavailable", rejectedCount: 0, error: "invalid_response" };
+        }
+
+        const normalized = normalizeBuildRecords(source);
+        const builds = sanitizeBuildsForPublicResponse(normalized.builds);
+        if (source.length > 0 && builds.length === 0) {
+            return { ok: false, builds: [], source: "unavailable", rejectedCount: normalized.rejectedCount, error: "invalid_response" };
+        }
+        return { ok: true, builds, source: "remote", rejectedCount: normalized.rejectedCount };
+    } catch (error) {
+        console.error("DeadZone build API unavailable", { name: error instanceof Error ? error.name : "UnknownError" });
+        return { ok: false, builds: [], source: "unavailable", rejectedCount: 0, error: "upstream_unavailable" };
     }
-
-    const payload = await response.json();
-    const source = Array.isArray(payload) ? payload : payload?.builds;
-    return {
-        ok: true,
-        builds: sanitizeBuildsForPublicResponse(getPublicBuilds(source)),
-    };
 }
 
 export async function resolveWebsiteBuilds(codename?: string | null): Promise<PublicBuildsResponse> {
@@ -236,15 +365,15 @@ export async function resolveWebsiteBuilds(codename?: string | null): Promise<Pu
         codename ? publicBuilds.filter((build) => build.codename === codename) : publicBuilds,
     );
     const base = process.env.DEADZONE_WORKER_API_BASE?.trim();
-
     if (!base) {
-        return { ok: true, builds: fallback };
+        return fallback.length
+            ? { ok: true, builds: fallback, source: "fallback", rejectedCount: 0 }
+            : { ok: false, builds: [], source: "unavailable", rejectedCount: 0, error: "unconfigured" };
     }
 
-    try {
-        const remote = await fetchRemoteBuilds(base, codename);
-        return remote.builds.length ? remote : { ok: remote.ok, builds: fallback };
-    } catch {
-        return { ok: false, builds: fallback };
-    }
+    const remote = await fetchRemoteBuilds(base, codename);
+    if (remote.ok) return remote;
+    return fallback.length
+        ? { ok: false, builds: fallback, source: "fallback", rejectedCount: remote.rejectedCount, error: remote.error }
+        : remote;
 }

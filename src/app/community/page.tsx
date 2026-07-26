@@ -19,7 +19,7 @@ const communityCards = [
 
 export default function CommunityPage() {
     return (
-        <main className="page-shell">
+        <main id="main-content" className="page-shell">
             <Starfield />
             <Navbar />
 

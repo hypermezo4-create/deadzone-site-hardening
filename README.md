@@ -72,3 +72,13 @@ npm run build
 Set `DEADZONE_WORKER_API_BASE` in Vercel Environment Variables.
 
 No backend storage is required for the public website.
+
+## Production verification
+
+```bash
+npm ci
+npm run verify
+npm audit --omit=dev --audit-level=high
+```
+
+See [`AUDIT_REPORT.md`](./AUDIT_REPORT.md) for the risk-ranked audit and [`DEPLOYMENT.md`](./DEPLOYMENT.md) for environment, preview, release, and rollback procedures.

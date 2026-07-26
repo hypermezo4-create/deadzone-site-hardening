@@ -7,6 +7,7 @@ export const officialLinks: OfficialLinks = {
     screenshotsCloud: "https://t.me/DeadZoneCloud",
     supportedDevices: "https://t.me/DeadZoneDiscussion/2851",
     groupRules: "https://t.me/DeadZoneDiscussion/2849",
+    buildRequestBot: "https://t.me/MohamedMezo1",
 };
 
 export const siteLinks: SiteLinks = {

@@ -18,7 +18,7 @@ export default function GalleryPage() {
     const liteImages = getDeadZoneLiteGalleryImages();
 
     return (
-        <main className="page-shell">
+        <main id="main-content" className="page-shell">
             <Starfield />
             <Navbar />
 

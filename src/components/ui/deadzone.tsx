@@ -41,15 +41,14 @@ export function SectionHeader({
     );
 }
 
+type GlassCardProps = React.HTMLAttributes<HTMLDivElement> & { accent?: Accent };
+
 export function GlassCard({
     children,
     className,
     accent = "cyan",
-}: {
-    children?: React.ReactNode;
-    className?: string;
-    accent?: Accent;
-}) {
+    ...props
+}: GlassCardProps) {
     const glow =
         accent === "gold" ? "after:bg-amber-400/20" :
             accent === "purple" ? "after:bg-purple-500/20" :
@@ -59,6 +58,7 @@ export function GlassCard({
 
     return (
         <div
+            {...props}
             className={cn(
                 "hud-card relative overflow-hidden rounded-[2rem] border bg-[#070a10]/72 shadow-2xl shadow-black/45 backdrop-blur-2xl",
                 accents[accent],

@@ -12,7 +12,7 @@ export async function GET() {
             ]
         });
         return NextResponse.json(team);
-    } catch (error) {
+    } catch {
         return NextResponse.json({ error: "Failed to fetch team members" }, { status: 500 });
     }
 }

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { resolveSiteUrl } from "@/lib/site-url";
+import { supportedDevices } from "@/data/supported-devices";
+import { productionSiteUrl } from "@/lib/site-url";
 
 const routes = [
     "",
@@ -11,21 +12,25 @@ const routes = [
     "/contact",
     "/about",
     "/faq",
+    "/guide",
+    "/status",
+    "/privacy-policy",
+    "/terms-of-service",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const siteUrl = resolveSiteUrl();
-
-    if (!siteUrl) {
-        return [];
-    }
-
-    const base = siteUrl.toString().replace(/\/$/, "");
-
-    return routes.map((route) => ({
-        url: `${base}${route || "/"}`,
-        lastModified: new Date(),
-        changeFrequency: route === "" ? "weekly" : "daily",
-        priority: route === "" ? 1 : 0.7,
+    const generatedAt = new Date();
+    const staticRoutes = routes.map((route) => ({
+        url: new URL(route || "/", productionSiteUrl).toString(),
+        lastModified: generatedAt,
+        changeFrequency: route === "" ? ("weekly" as const) : ("monthly" as const),
+        priority: route === "" ? 1 : route === "/downloads" ? 0.9 : 0.7,
     }));
+    const deviceRoutes = supportedDevices.map((device) => ({
+        url: new URL(`/downloads/${device.codename}`, productionSiteUrl).toString(),
+        lastModified: generatedAt,
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+    }));
+    return [...staticRoutes, ...deviceRoutes];
 }

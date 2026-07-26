@@ -6,12 +6,13 @@ export const dynamic = "force-dynamic";
 export async function GET() {
     try {
         const configs = await dataClient.siteConfig.findMany();
-        const configMap = configs.reduce((acc: any, curr: any) => {
-            acc[curr.key] = curr.value;
-            return acc;
+        const configMap = configs.reduce<Record<string, unknown>>((accumulator, current) => {
+            const key = typeof current.key === "string" ? current.key : "";
+            if (key) accumulator[key] = current.value;
+            return accumulator;
         }, {});
         return NextResponse.json(configMap);
-    } catch (error) {
-        return NextResponse.json({ error: "Failed to fetch settings" }, { status: 500 });
+    } catch {
+        return NextResponse.json({ error: "Private settings are unavailable in the public website build." }, { status: 503 });
     }
 }
